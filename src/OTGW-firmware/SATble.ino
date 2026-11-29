@@ -1241,4 +1241,12 @@ bool satBLERosterForget(const char* mac)
   return true;
 }
 
+#else
+// Boards without BLE keep the common SAT/loop call contract.
+void satBLEInit() {}
+void satBLELoop() {}
+void satBLEUpdateState() {}
+void satBLEPublishMQTT() {}
+void satBLESendStatusJSON(JsonEmit&, const SATRuntimeSection&, bool) {}
+bool satBLEFailoverActive() { return false; }
 #endif // HAS_SAT_BLE

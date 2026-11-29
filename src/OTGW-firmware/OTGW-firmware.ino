@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : OTGW-firmware.ino
-**  Version  : v2.0.0-beta.504
+**  Version  : v2.0.0-beta.505
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **
@@ -776,11 +776,13 @@ void blinkLEDnow(uint8_t led) {
 #else  // plain digitalWrite LEDs (ESP8266) ------------------------------------
 
 void setLed(uint8_t led, uint8_t status){
+  if (led == static_cast<uint8_t>(-1)) return;
   pinMode(led, OUTPUT);
   digitalWrite(led, status);
 }
 
 void blinkLEDnow(uint8_t led){
+  if (led == static_cast<uint8_t>(-1)) return;
   pinMode(led, OUTPUT);
   if (settings.bLEDblink) {
     digitalWrite(led, !digitalRead(led));

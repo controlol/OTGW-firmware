@@ -35,7 +35,10 @@
 #include <esp_core_dump.h>       // core-dump summary for the reboot log (platformResetRegisterDump, TASK-1479)
 #include <esp_partition.h>       // coredump partition read (platformCoreDumpRead, TASK-1560)
 #include <esp_app_desc.h>        // running app ELF sha (platformRunningAppSha, TASK-1983)
+#include <soc/soc_caps.h>
+#if SOC_USB_SERIAL_JTAG_SUPPORTED
 #include <hal/usb_serial_jtag_ll.h>  // platformUsbJtagPutc (TASK-1217)
+#endif
 #include <esp_sntp.h>            // esp_sntp_servermode_dhcp() (platformIgnoreDhcpNtp)
 #include <lwip/priv/tcp_priv.h>  // tcp_active_pcbs (platformTcpActivePcbCount)
 #include <lwip/tcpip.h>          // LOCK_TCPIP_CORE/UNLOCK_TCPIP_CORE (platformTcpActivePcbCount)
@@ -839,6 +842,7 @@ inline void platformNullRomPutc(char) {}
 // frame while a host reads the port). With no host, or a host that does not
 // read, the FIFO stays full: the first character then waits at most 2 ms, and
 // later characters are dropped without waiting until the FIFO drains again.
+#if SOC_USB_SERIAL_JTAG_SUPPORTED
 inline void platformUsbJtagPutc(char c) {
   static bool stalled = false;
   if (!usb_serial_jtag_ll_txfifo_writable()) {
@@ -858,11 +862,19 @@ inline int platformUsbJtagLogVprintf(const char *fmt, va_list args) {
   for (const char *p = buf; *p; p++) platformUsbJtagPutc(*p);
   return n;
 }
+#else
+inline int platformNullLogVprintf(const char *, va_list) { return 0; }
+#endif
 inline void platformMuteUart0Console() {
   uartSetDebug(NULL);
   ets_install_putc1(platformNullRomPutc);
+#if SOC_USB_SERIAL_JTAG_SUPPORTED
   ets_install_putc2(platformUsbJtagPutc);
   esp_log_set_vprintf(platformUsbJtagLogVprintf);
+#else
+  ets_install_putc2(platformNullRomPutc);
+  esp_log_set_vprintf(platformNullLogVprintf);
+#endif
   freopen("/dev/null", "w", stdout);
   freopen("/dev/null", "w", stderr);
 }

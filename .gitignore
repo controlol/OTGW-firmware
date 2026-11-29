@@ -1,4 +1,7 @@
 node_modules/*
+/.cache/
+/OTGW-field-data/
+/RvdB/OTGW-worktree-leftovers/
 package-lock.json
 *.log
 # ...except the OT replay fixtures under scripts/tests, which are committed test

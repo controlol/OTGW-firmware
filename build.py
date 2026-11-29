@@ -132,6 +132,19 @@ TARGETS["esp32-combo"] = {
     # app slot holds both engines.
 }
 
+# Experimental original ESP32; explicitly selected, never part of release "all".
+TARGETS["esp32-custom"] = {
+    **TARGETS["esp32"],
+    "name": "Original ESP32 custom OTDirect (experimental)",
+    "slug": "esp32-custom",
+    "chip": "esp32",
+    "fqbn": "esp32:esp32:esp32:PartitionScheme=custom",
+    "build_flags": "-DNO_GLOBAL_HTTPUPDATE -DBOARD_CUSTOM_ESP32",
+    "bootloader_offset": "0x1000",
+    "flash_freq": "40m",
+    "safeboot_env": "safeboot-custom",
+}
+
 def asset_slug(target):
     """Filename token for a target: OTGW-firmware-<slug>-<semver>-*. Defaults to
     the target key; the esp32 (OTGW32) target overrides it with esp32-otgw32 so
@@ -1137,7 +1150,7 @@ def rename_build_artifacts(project_dir, semver, target):
     for file_path in build_dir.glob(f"*-{asset_slug(target)}.ino.bin"):
         new_name = file_path.stem.replace(".ino", "") + f"-{semver}.ino.bin"
         new_path = file_path.parent / new_name
-        file_path.rename(new_path)
+        file_path.replace(new_path)
         renamed.append(new_path)
         print_info(f"Renamed: {file_path.name} -> {new_name}")
 
@@ -1146,7 +1159,7 @@ def rename_build_artifacts(project_dir, semver, target):
         base_name = file_path.stem.replace(".littlefs", "")
         new_name = base_name + f"-{semver}.littlefs.bin"
         new_path = file_path.parent / new_name
-        file_path.rename(new_path)
+        file_path.replace(new_path)
         renamed.append(new_path)
         print_info(f"Renamed: {file_path.name} -> {new_name}")
 
@@ -1154,7 +1167,7 @@ def rename_build_artifacts(project_dir, semver, target):
     for file_path in build_dir.glob(f"*-{asset_slug(target)}.elf"):
         new_name = file_path.stem + f"-{semver}.elf"
         new_path = file_path.parent / new_name
-        file_path.rename(new_path)
+        file_path.replace(new_path)
         renamed.append(new_path)
         print_info(f"Renamed: {file_path.name} -> {new_name}")
 
@@ -1164,13 +1177,15 @@ def rename_build_artifacts(project_dir, semver, target):
     return renamed
 
 
-def copy_flash_scripts(project_dir):
+def copy_flash_scripts(project_dir, target="esp32"):
     """Copy the standalone flash scripts (flash_otgw.bat / flash_otgw.sh) into
     build/ so they ship alongside the .bin artifacts in release zips.
 
     The scripts are self-contained: they download Espressif's standalone
     esptool binary on first run, so end-users don't need Python.
     """
+    if target == "esp32-custom":
+        return
     build_dir = project_dir / "build"
     if not build_dir.exists():
         return
@@ -2280,7 +2295,7 @@ def create_merged_binary(project_dir, semver, target, compress=False, include_fi
     # Safeboot updater in the app/factory partition (ADR-191), when the table has one.
     safeboot_part = read_partition_table(project_dir).get("safeboot")
     if safeboot_part is not None:
-        safeboot_file = find_safeboot_bin(project_dir, semver)
+        safeboot_file = find_safeboot_bin(project_dir, semver, target)
         if safeboot_file is None:
             print_error("Partition table has a safeboot partition but no OTGW-safeboot-*.bin is in build/")
             return None
@@ -2302,7 +2317,8 @@ def create_merged_binary(project_dir, semver, target, compress=False, include_fi
         if merged_file.exists():
             size_mb = merged_file.stat().st_size / (1024 * 1024)
             print_success(f"Created merged binary: {merged_name} ({size_mb:.2f} MB)")
-            if include_filesystem and safeboot_part is not None:
+            if (include_filesystem and safeboot_part is not None
+                    and tcfg["bootloader_offset"] == "0x0"):
                 write_migration_slices(project_dir, merged_file)
 
             if compress:
@@ -2388,18 +2404,23 @@ def write_migration_slices(project_dir, merged_full):
     return first, rest, rest_offset
 
 
-def find_safeboot_bin(project_dir, semver=None):
+def find_safeboot_bin(project_dir, semver=None, target="esp32"):
     """The safeboot updater image in build/, newest first, or None."""
     build_dir = project_dir / "build"
+    prefix = "OTGW-safeboot-custom" if target == "esp32-custom" else "OTGW-safeboot"
     if semver and semver != "unknown":
-        exact = build_dir / f"OTGW-safeboot-{semver}.bin"
+        exact = build_dir / f"{prefix}-{semver}.bin"
         if exact.exists():
             return exact
-    found = sorted(build_dir.glob("OTGW-safeboot-*.bin"), key=lambda p: p.stat().st_mtime, reverse=True)
+        if target == "esp32-custom":
+            return None  # Never merge a stale updater into the experimental image.
+    found = sorted((p for p in build_dir.glob(f"{prefix}-*.bin")
+                    if target == "esp32-custom" or not p.name.startswith("OTGW-safeboot-custom-")),
+                   key=lambda p: p.stat().st_mtime, reverse=True)
     return found[0] if found else None
 
 
-def build_safeboot(project_dir, semver):
+def build_safeboot(project_dir, semver, target="esp32"):
     """TASK-1223.3 (ADR-191): build the safeboot updater (safeboot/, its own
     PlatformIO project) when the partition table has a "safeboot" partition,
     fail when the image does not fit it, and copy it to build/ as
@@ -2409,10 +2430,11 @@ def build_safeboot(project_dir, semver):
     if part is None:
         print_info("Partition table has no safeboot partition: safeboot updater not built")
         return None
-    print_step("Building the safeboot updater")
+    env_name = TARGETS[target].get("safeboot_env", "safeboot")
+    print_step(f"Building the safeboot updater ({env_name})")
     run_command([sys.executable, "-m", "platformio", "run", "-d", SAFEBOOT_DIR,
-                 "--jobs", str(pio_jobs())], cwd=project_dir)
-    image = project_dir / SAFEBOOT_DIR / ".pio" / "build" / "safeboot" / "firmware.bin"
+                 "-e", env_name, "--jobs", str(pio_jobs())], cwd=project_dir)
+    image = project_dir / SAFEBOOT_DIR / ".pio" / "build" / env_name / "firmware.bin"
     if not image.exists():
         print_error(f"Safeboot build produced no image ({image})")
         sys.exit(1)
@@ -2422,7 +2444,8 @@ def build_safeboot(project_dir, semver):
         sys.exit(1)
     print_success(f"Safeboot updater: {size} B of {limit} B ({limit - size} B free)")
     create_build_directory(project_dir)
-    out = project_dir / "build" / f"OTGW-safeboot-{semver}.bin"
+    prefix = "OTGW-safeboot-custom" if target == "esp32-custom" else "OTGW-safeboot"
+    out = project_dir / "build" / f"{prefix}-{semver}.bin"
     shutil.copy2(image, out)
     return out
 
@@ -2515,6 +2538,7 @@ PIO_ENV_MAP = {
     "esp32": "esp32",
     "esp32-classic": "esp32-classic",
     "esp32-combo": "esp32-combo",
+    "esp32-custom": "esp32-custom",
 }
 
 
@@ -3117,9 +3141,9 @@ Examples:
     )
     parser.add_argument(
         "--target",
-        choices=["esp32", "esp32-classic", "esp32-combo", "all"],
+        choices=["esp32", "esp32-classic", "esp32-combo", "esp32-custom", "all"],
         default="esp32-combo",
-        help="Target platform: esp32, esp32-classic, esp32-combo, or all (default = esp32-combo)"
+        help="Target platform: esp32, esp32-classic, esp32-combo, esp32-custom (experimental), or all (S3 only)"
     )
     parser.add_argument(
         "--no-install-cli",
@@ -3412,9 +3436,16 @@ def main():
     # Self-heal missing git submodules (fresh clone / web-container sessions)
     ensure_submodules(project_dir)
 
+    if args.target == "esp32-custom":
+        if not use_pio:
+            print_error("esp32-custom requires the PlatformIO backend")
+            return 1
+        args.zip_dist = False
+        print_warning("Experimental custom target: GPIOs unverified; no flash-script zip generated")
+
     # Resolve target list
     if args.target == "all":
-        target_names = list(TARGETS.keys())
+        target_names = [name for name in TARGETS if name != "esp32-custom"]
     else:
         target_names = [args.target]
 
@@ -3460,7 +3491,7 @@ def main():
     # TASK-1223.3: the safeboot updater is shared by every 4MB target; build it
     # once with the firmware (a no-op while the table has no safeboot partition).
     if use_pio and not (args.filesystem and not args.firmware):
-        build_safeboot(project_dir, semver)
+        build_safeboot(project_dir, semver, target_names[0])
 
     # Build each target
     for target in target_names:
@@ -3511,7 +3542,7 @@ def main():
                 print_error("esptool is required for creating merged binaries")
                 sys.exit(1)
 
-            flash_offset = tcfg.get("bootloader_offset", "0x0")
+            flash_offset = "0x0"  # merge_bin pads the image from flash address zero
 
             # ESP32-S3: produce both variants
             # 1) firmware-only merged (preserves existing filesystem/settings on flash)
@@ -3555,7 +3586,7 @@ def main():
             sys.exit(3)
 
     # Stage flash helper scripts so they ship with release artifacts.
-    copy_flash_scripts(project_dir)
+    copy_flash_scripts(project_dir, target_names[0])
 
     # Archive this build (unique per semver+githash) before listing
     if not args.no_archive:

@@ -1,7 +1,7 @@
 /*
 ***************************************************************************
 **  Program  : OTDirect.ino
-**  Version  : v2.0.0-beta.504
+**  Version  : v2.0.0-beta.505
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **
@@ -1279,10 +1279,12 @@ static unsigned long buildStatusRequest() {
 // enableStepUp — enable 24V step-up converter for OT slave bus
 // ---------------------------------------------------------------------------
 static void enableStepUp() {
+#if HAS_OT_STEPUP
   pinMode(PIN_STEPUP_ENABLE, OUTPUT);
   digitalWrite(PIN_STEPUP_ENABLE, HIGH);
   delay(50);  // Allow voltage to stabilize
   OTDDebugTln(F("OT-direct: 24V step-up enabled"));
+#endif
 }
 
 // ---------------------------------------------------------------------------
@@ -1545,7 +1547,11 @@ void updateOTDirectStatus() {
   state.otd.iScheduleDisabled = disabled;
   state.otd.iOverrideCount    = overrides;
   state.otd.bBypassActive     = IS_BYPASS_MODE();
+#if HAS_OT_STEPUP
   state.otd.bStepUpEnabled    = (digitalRead(PIN_STEPUP_ENABLE) == HIGH);
+#else
+  state.otd.bStepUpEnabled    = false;
+#endif
   state.otd.bMonitorMode      = IS_MONITOR_MODE();
   state.otd.bMasterMode       = IS_MASTER_MODE();
   state.otd.eMode             = otCurrentMode;

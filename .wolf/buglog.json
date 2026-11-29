@@ -3960,5 +3960,39 @@
     "related_bugs": [],
     "occurrences": 1,
     "last_seen": "2026-11-15T21:30:00+01:00"
+  },
+  {
+    "id": "task-3177-build-environment",
+    "timestamp": "2026-11-29T17:43:54.916600+00:00",
+    "error_message": "Embedded Python could not import setuptools.build_meta or idf_tools python_version_checker; sandbox host tests had temporary-directory PermissionError",
+    "file": "Local build environment (.build-python / .build-venv)",
+    "root_cause": "Embedded runtime import-path isolation and sandbox temporary-directory access restrictions",
+    "fix": "Use regular Python 3.11 repository-local venv through build.bat; rerun host tests with normal subprocess access",
+    "tags": [
+      "build",
+      "windows",
+      "python",
+      "TASK-3177"
+    ],
+    "related_bugs": [],
+    "occurrences": 1,
+    "last_seen": "2026-11-29T17:43:54.916618+00:00"
+  },
+  {
+    "id": "bug-8668",
+    "timestamp": "2026-11-29T18:07:00Z",
+    "error_message": "Original ESP32 port: missing NimBLE configuration and USB JTAG header, missing no-BLE definitions and MQTT helper, DRAM overflow by 8648 bytes; repeat build WinError 183 renaming generated artifacts",
+    "file": "platformio.ini, boards.h, platform_esp32.h, SATble.ino, MQTTstuff.ino, build.py",
+    "root_cause": "S3 assumptions in optional BLE/USB support and static buffer capacities; shared JSON helper inside BLE guard; Path.rename does not overwrite on Windows",
+    "fix": "Isolate custom ESP32 target, disable optional BLE, capability-gate USB console, provide no-BLE stubs, move JSON helper outside guard, reduce custom history capacities, use Path.replace for generated artifact renames. Full wrapper build passed; 49 host tests passed and 2 skipped.",
+    "tags": [
+      "TASK-3177",
+      "esp32",
+      "build",
+      "windows"
+    ],
+    "related_bugs": [],
+    "occurrences": 1,
+    "last_seen": "2026-11-29T18:07:00Z"
   }
 ]

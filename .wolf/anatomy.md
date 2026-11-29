@@ -1009,3 +1009,9 @@
 
 ## tests/webui/
 
+
+## TASK-3177 experimental original ESP32 build
+
+- `docs/guides/CUSTOM_ESP32.md` ? Build command, provisional GPIOs and hardware verification requirements.
+- `docs/adr/ADR-312-experimental-original-esp32-custom-build.md` ? Proposed isolation of the original-ESP32 experiment from supported S3 releases.
+- `tests/test_build_custom_esp32.py` ? Cross-chip and stale-updater packaging regression checks.

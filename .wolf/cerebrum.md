@@ -202,3 +202,7 @@
 - 2026-10-24: host tests that stub isPICEnabled()=true never compile the OT-Direct path; a passing build + green host test is no proof for OT-Direct. The bench (OTGW32 = OT-Direct) + sat_boiler_emulator via port 25238 injects B40030004 (MsgID 3) for a real check.
 - 2026-10-24: Arduino .ino auto-prototypes break functions whose signature uses a struct defined later in the same file; use plain types in signatures (TASK-1337).
 - 2026-10-24: git log --format=%h can give 9 chars; build artifact names use 7 (git rev-parse --short=7 HEAD).
+
+- [2026-11-29, TASK-3177] The Windows embedded Python fallback can fail pip isolated builds and idf_tools sibling imports. A repository-local .build-venv made with the existing PlatformIO Python 3.11 avoids these import failures; retain the build.bat wrapper.
+
+- [2026-11-29, TASK-3177] esp32-custom is an opt-in original ESP32 OTDirect experiment, excluded from all/default S3 builds. BLE excluded; existing SAT history capacities reduced for static DRAM. Its bootloader is at 0x1000, merged image at 0x0, and updater image is chip-specific. Generated artifact renames use Path.replace for Windows repeat builds.

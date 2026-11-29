@@ -313,6 +313,74 @@ typedef uint16_t SAT_RING_IDX_T;
   #define PIN_PIXEL_PRO_POWER      7    // S3 Mini Pro pixel power enable (HIGH = on)
 #endif
 
+// Experimental original ESP32: reuse the OTDirect capabilities and buffers,
+// replacing the S3 pin map. All OT pins below are UNVERIFIED (TASK-3177).
+#if defined(BOARD_CUSTOM_ESP32)
+  #undef BOARD_NAME
+  #define BOARD_NAME "Custom ESP32 OTDirect (experimental)"
+  #undef HW_TYPE_NAME
+  #define HW_TYPE_NAME "esp32-custom"
+  #undef PIN_OT_MASTER_IN
+  #undef PIN_OT_MASTER_OUT
+  #undef PIN_OT_SLAVE_IN
+  #undef PIN_OT_SLAVE_OUT
+  #define PIN_OT_MASTER_IN 32
+  #define PIN_OT_MASTER_OUT 33
+  #define PIN_OT_SLAVE_IN 16
+  #define PIN_OT_SLAVE_OUT 17
+  #undef HAS_ETH_CAPABLE
+  #define HAS_ETH_CAPABLE 0
+  #undef HAS_OLED_CAPABLE
+  #define HAS_OLED_CAPABLE 0
+  #undef HAS_LEDC_LED
+  #define HAS_LEDC_LED 0
+  #undef HAS_SAT_BLE
+  #define HAS_SAT_BLE 0
+  #define HAS_OT_STEPUP 0
+  #define HAS_BYPASS_RELAY 0
+  // Original ESP32 has a smaller region for statically linked DRAM.
+  #undef SAT_WIN4H_SIZE
+  #define SAT_WIN4H_SIZE 128
+  #undef HCR_INTRADAY_SIZE
+  #define HCR_INTRADAY_SIZE 512
+  #undef SAT_FLOW_SAMPLE_SIZE
+  #define SAT_FLOW_SAMPLE_SIZE 64
+  #undef SAT_TAIL_SAMPLE_SIZE
+  #define SAT_TAIL_SAMPLE_SIZE 64
+  #undef PIN_CONFIG_BUTTON
+  #define PIN_CONFIG_BUTTON -1
+  #undef PIN_LED1
+  #define PIN_LED1 -1
+  #undef PIN_LED2
+  #define PIN_LED2 -1
+  #undef PIN_LED_GREEN
+  #define PIN_LED_GREEN -1
+  #undef PIN_I2C_SDA
+  #define PIN_I2C_SDA 21
+  #undef PIN_I2C_SCL
+  #define PIN_I2C_SCL 22
+  #undef PIN_STEPUP_ENABLE
+  #define PIN_STEPUP_ENABLE -1
+  #undef PIN_BYPASS_RELAY
+  #define PIN_BYPASS_RELAY -1
+  #undef PIN_SPI_CS
+  #define PIN_SPI_CS -1
+  #undef PIN_SPI_INT
+  #define PIN_SPI_INT -1
+  #undef PIN_SPI_RST
+  #define PIN_SPI_RST -1
+  #undef PIN_SPI_SCK
+  #define PIN_SPI_SCK -1
+  #undef PIN_SPI_MISO
+  #define PIN_SPI_MISO -1
+  #undef PIN_SPI_MOSI
+  #define PIN_SPI_MOSI -1
+#endif
+
+#ifndef HAS_OT_STEPUP
+#define HAS_OT_STEPUP 1
+#endif
+
 // HAS_RUNTIME_HW_DETECT: 1 only on the combo board class (ADR-127); every
 // other board is a fixed compile-time class. Defined 0 here so application
 // code can gate on it unconditionally.
