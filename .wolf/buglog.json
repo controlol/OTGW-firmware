@@ -3994,5 +3994,21 @@
     "related_bugs": [],
     "occurrences": 1,
     "last_seen": "2026-11-29T18:07:00Z"
+  },
+  {
+    "id": "bug-8669",
+    "timestamp": "2026-11-29T19:20:00Z",
+    "error_message": "A/B-capable device was always handed to safeboot by CLI; no-factory dual-slot startup hook confirmed new apps immediately",
+    "file": "scripts/ota_flash.py; src/OTGW-firmware/OTGW-firmware.ino",
+    "root_cause": "Existing client and startup policy assumed the one-slot recovery layout",
+    "fix": "Route CLI uploads directly when app_ota_available is true; defer confirmation when a spare slot exists. Host tests reproduce the old behavior and pass the fixes; 8MB build compiled, hardware not tested.",
+    "tags": [
+      "TASK-3178",
+      "ota",
+      "ab8m"
+    ],
+    "related_bugs": [],
+    "occurrences": 1,
+    "last_seen": "2026-11-29T19:20:00Z"
   }
 ]

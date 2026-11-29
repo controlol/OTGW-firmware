@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : OTGW-firmware.ino
-**  Version  : v2.0.0-beta.505
+**  Version  : v2.0.0-beta.506
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **
@@ -28,13 +28,12 @@
 #include "version.h"
 #include "OTGW-firmware.h"
 
-// ADR-191: on the 4MB safeboot layout a new image stays PENDING_VERIFY until the
-// health gate in loop() confirms it (safebootMarkAppValid()), so an image that
-// crashes before that is rolled back to safeboot by the bootloader. Without a
-// factory partition there is nothing to roll back to, so the Arduino core marks
-// the image valid at startup as before. Overrides the weak core hook
-// (esp32-hal-misc.c, initArduino()).
-extern "C" bool verifyRollbackLater() { return safebootPartition() != nullptr; }
+// Delay confirmation when there is a recovery app or another OTA app slot.
+// The loop health gate then permits rollback to the previous app (A/B) or
+// safeboot if startup fails. Overrides the Arduino core's weak startup hook.
+extern "C" bool verifyRollbackLater() {
+  return safebootPartition() != nullptr || hasSpareAppOtaSlot();
+}
 
 #define SetupDebugTln(...) ({  DebugTln(__VA_ARGS__);    })
 #define SetupDebugln(...)  ({  Debugln(__VA_ARGS__);    })
@@ -1210,7 +1209,7 @@ void loop()
 
   // ADR-191 health gate: 30 s after boot with loop() still running, the image
   // confirms itself so the bootloader keeps it. Short on purpose: a power cut
-  // inside the window rolls back to safeboot, which is recoverable over WiFi.
+  // inside the window rolls back to the previous app or the recovery updater.
   static bool s_appConfirmed = false;
   if (!s_appConfirmed && millis() > 30000UL) {
     safebootMarkAppValid();

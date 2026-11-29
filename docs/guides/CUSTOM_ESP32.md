@@ -24,6 +24,55 @@ built updater is named `OTGW-safeboot-custom-<version>.bin`. S3 updater images
 must never be used with this target. The existing flash-script distribution zip
 is disabled because those tools assume an S3. No flashing is part of preparation.
 
+## 8 MB variant with A/B firmware OTA
+
+TASK-3178 adds a separate target for a confirmed 8 MB module:
+
+```powershell
+.\build.bat --target esp32-custom-8mb --no-zip --no-archive
+```
+
+Use `./build.sh` with the same arguments on Linux/macOS. The PlatformIO
+environment is `esp32-custom-8mb`; the existing 4 MB target is unchanged.
+PSRAM remains disabled and the same provisional IO map and RAM profile apply.
+
+| Partition | Offset | Size | Purpose |
+| --- | --- | --- | --- |
+| safeboot | `0x10000` | 960 KiB | Recovery updater |
+| app0 / ota_0 | `0x100000` | 2240 KiB | App slot A |
+| LittleFS | `0x330000` | 768 KiB | Shared web files and settings |
+| coredump | `0x3F0000` | 64 KiB | Crash capture |
+| app1 / ota_1 | `0x400000` | 2240 KiB | App slot B |
+
+Install the new partition layout once over USB using this target's
+`*-merged-full.bin`. It contains the bootloader, partition table, recovery
+updater, slot A and filesystem; no slot B image is packaged, so the factory image does
+not need to be 8 MB long. Do not use the existing S3 flash helper scripts.
+The 8 MB recovery image has its own `OTGW-safeboot-ab8m-<version>.bin` name.
+
+After boot, `/api/v2/device/info` should report `partition_layout: "ab8m"`,
+`firmware_ota: "direct"` and `app_ota_available: true`. In `/update`, use the
+manual firmware form to send this target's plain `.ino.bin`; the one-action
+safeboot flow is deliberately unavailable for a direct-OTA device. The CLI
+also supports direct A/B uploads when explicit image paths are supplied:
+
+```powershell
+python scripts/ota_flash.py --host <device-ip> --app <8mb-image.ino.bin> --fs <matching.littlefs.bin>
+```
+
+The running app writes the inactive slot, then reboots into it. Startup
+confirmation is delayed until the existing 30-second loop health gate (or a
+planned restart). A crash/reset before confirmation allows the bootloader to
+return to the previous valid app. If no valid OTA app remains, safeboot is the
+recovery route. The metadata repair used by the single-slot layout is skipped
+on A/B, preserving the previous slot's record.
+
+A/B protects firmware images. LittleFS and settings are shared; they have no
+second rollback copy. The CLI waits for startup confirmation before updating
+the filesystem. Verify A-to-B, B-to-A, interrupted upload and failed-start
+rollback on hardware before relying on recovery. Changing the partition table
+still requires USB; OTA uploads accept app images, not factory images.
+
 ## Hardware assumptions to verify before flashing
 
 | Item | Provisional configuration |

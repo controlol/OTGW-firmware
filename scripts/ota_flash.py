@@ -164,7 +164,7 @@ def _require_main_firmware(host, password):
 # ADR-298: the LittleFS partition of each table (a mklittlefs image spans the whole partition). A unit whose table is not
 # the one these images are built for must be migrated over USB first; an image written over WiFi into a partition of
 # another size does not mount (littlefs checks the block count), and the web files and settings.ini are unreadable.
-FS_PARTITION_BY_LAYOUT = {"safeboot": 0xC0000, "safeboot2": 0xB0000}
+FS_PARTITION_BY_LAYOUT = {"safeboot": 0xC0000, "safeboot2": 0xB0000, "ab8m": 0xC0000}
 MIB = 1024 * 1024
 
 
@@ -350,10 +350,15 @@ def push_webui(host, password):
 
 
 def flash_app(host, password, app):
-    """App OTA through the safeboot updater; returns once the main firmware answers again."""
-    print("handover to safeboot")
-    _post(host, "/safeboot", password)
-    _wait(lambda: _safeboot_up(host, password), "safeboot updater", 120)
+    """Write the inactive app slot directly, or use the single-slot recovery updater."""
+    info = _get_json(host, "/api/v2/device/info", password=password)["device"]
+    direct = info.get("app_ota_available") is True
+    if not direct:
+        print("handover to safeboot")
+        _post(host, "/safeboot", password)
+        _wait(lambda: _safeboot_up(host, password), "safeboot updater", 120)
+    else:
+        print("direct OTA to the inactive app slot")
     # The safeboot updater runs the synchronous WebServer; a urllib upload of the
     # whole body gets the connection closed without a response, curl's -F upload
     # (as a browser form) goes through.
@@ -373,7 +378,8 @@ def flash_app(host, password, app):
         if "HTTP 200" in out:
             break
     else:
-        raise SystemExit("app upload to safeboot failed; the unit stays in safeboot")
+        raise SystemExit("app upload failed; retry the update" if direct else
+                         "app upload to safeboot failed; the unit stays in safeboot")
     time.sleep(5)
     ver = _wait(lambda: _main_up(host), "main firmware after app update", 180)
     print("  app running:", ver)

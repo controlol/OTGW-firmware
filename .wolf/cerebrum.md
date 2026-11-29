@@ -206,3 +206,5 @@
 - [2026-11-29, TASK-3177] The Windows embedded Python fallback can fail pip isolated builds and idf_tools sibling imports. A repository-local .build-venv made with the existing PlatformIO Python 3.11 avoids these import failures; retain the build.bat wrapper.
 
 - [2026-11-29, TASK-3177] esp32-custom is an opt-in original ESP32 OTDirect experiment, excluded from all/default S3 builds. BLE excluded; existing SAT history capacities reduced for static DRAM. Its bootloader is at 0x1000, merged image at 0x0, and updater image is chip-specific. Generated artifact renames use Path.replace for Windows repeat builds.
+
+- [2026-11-29, TASK-3178] esp32-custom-8mb uses layout ab8m: app A 0x100000, app B 0x400000, both 0x230000 bytes; retains safeboot and shared 768 KiB LittleFS. CLI selects direct OTA from app_ota_available. Both single-slot otadata repair helpers must stay gated to one slot to preserve rollback history.

@@ -143,6 +143,18 @@ TARGETS["esp32-custom"] = {
     "bootloader_offset": "0x1000",
     "flash_freq": "40m",
     "safeboot_env": "safeboot-custom",
+    "safeboot_prefix": "OTGW-safeboot-custom",
+    "experimental": True,
+}
+
+TARGETS["esp32-custom-8mb"] = {
+    **TARGETS["esp32-custom"],
+    "name": "Original ESP32 custom 8MB A/B OTA (experimental)",
+    "slug": "esp32-custom-8mb",
+    "flash_size": "8MB",
+    "partitions_csv": "partitions_otgw_esp32_8mb_ab.csv",
+    "safeboot_env": "safeboot-custom-8mb",
+    "safeboot_prefix": "OTGW-safeboot-ab8m",
 }
 
 def asset_slug(target):
@@ -1184,7 +1196,7 @@ def copy_flash_scripts(project_dir, target="esp32"):
     The scripts are self-contained: they download Espressif's standalone
     esptool binary on first run, so end-users don't need Python.
     """
-    if target == "esp32-custom":
+    if TARGETS[target].get("experimental", False):
         return
     build_dir = project_dir / "build"
     if not build_dir.exists():
@@ -2228,7 +2240,7 @@ def create_merged_binary(project_dir, semver, target, compress=False, include_fi
                         "refusing to create a merged image that cannot boot.")
             return None
         # The partition table must be the one built from the current CSV.
-        has_safeboot_csv = "safeboot" in read_partition_table(project_dir)
+        has_safeboot_csv = "safeboot" in read_partition_table(project_dir, target)
         has_safeboot_bin = b"safeboot" in partitions.read_bytes()
         if has_safeboot_csv != has_safeboot_bin:
             print_error(f"{partitions.name} does not match {PARTITIONS_CSV} "
@@ -2293,7 +2305,7 @@ def create_merged_binary(project_dir, semver, target, compress=False, include_fi
             return None
 
     # Safeboot updater in the app/factory partition (ADR-191), when the table has one.
-    safeboot_part = read_partition_table(project_dir).get("safeboot")
+    safeboot_part = read_partition_table(project_dir, target).get("safeboot")
     if safeboot_part is not None:
         safeboot_file = find_safeboot_bin(project_dir, semver, target)
         if safeboot_file is None:
@@ -2354,10 +2366,10 @@ PARTITIONS_CSV = "partitions_otgw_esp32.csv"
 SAFEBOOT_DIR = "safeboot"
 
 
-def read_partition_table(project_dir):
-    """Parse the 4MB partition CSV into {name: (offset, size)} (ints)."""
+def read_partition_table(project_dir, target="esp32"):
+    """Parse the selected target's partition CSV into {name: (offset, size)}."""
     table = {}
-    csv_path = project_dir / PARTITIONS_CSV
+    csv_path = project_dir / TARGETS[target].get("partitions_csv", PARTITIONS_CSV)
     if not csv_path.exists():
         return table
     for line in csv_path.read_text(encoding="utf-8").splitlines():
@@ -2407,15 +2419,17 @@ def write_migration_slices(project_dir, merged_full):
 def find_safeboot_bin(project_dir, semver=None, target="esp32"):
     """The safeboot updater image in build/, newest first, or None."""
     build_dir = project_dir / "build"
-    prefix = "OTGW-safeboot-custom" if target == "esp32-custom" else "OTGW-safeboot"
+    prefix = TARGETS[target].get("safeboot_prefix", "OTGW-safeboot")
     if semver and semver != "unknown":
         exact = build_dir / f"{prefix}-{semver}.bin"
         if exact.exists():
             return exact
-        if target == "esp32-custom":
+        if TARGETS[target].get("experimental", False):
             return None  # Never merge a stale updater into the experimental image.
     found = sorted((p for p in build_dir.glob(f"{prefix}-*.bin")
-                    if target == "esp32-custom" or not p.name.startswith("OTGW-safeboot-custom-")),
+                    if not any(p.name.startswith(cfg["safeboot_prefix"] + "-")
+                               for cfg in TARGETS.values() if cfg.get("experimental")
+                               and cfg.get("safeboot_prefix") != prefix)),
                    key=lambda p: p.stat().st_mtime, reverse=True)
     return found[0] if found else None
 
@@ -2426,7 +2440,7 @@ def build_safeboot(project_dir, semver, target="esp32"):
     fail when the image does not fit it, and copy it to build/ as
     OTGW-safeboot-<semver>.bin. Returns the copied path, or None when the
     table has no safeboot partition (layout before ADR-191)."""
-    part = read_partition_table(project_dir).get("safeboot")
+    part = read_partition_table(project_dir, target).get("safeboot")
     if part is None:
         print_info("Partition table has no safeboot partition: safeboot updater not built")
         return None
@@ -2444,7 +2458,7 @@ def build_safeboot(project_dir, semver, target="esp32"):
         sys.exit(1)
     print_success(f"Safeboot updater: {size} B of {limit} B ({limit - size} B free)")
     create_build_directory(project_dir)
-    prefix = "OTGW-safeboot-custom" if target == "esp32-custom" else "OTGW-safeboot"
+    prefix = TARGETS[target].get("safeboot_prefix", "OTGW-safeboot")
     out = project_dir / "build" / f"{prefix}-{semver}.bin"
     shutil.copy2(image, out)
     return out
@@ -2539,6 +2553,7 @@ PIO_ENV_MAP = {
     "esp32-classic": "esp32-classic",
     "esp32-combo": "esp32-combo",
     "esp32-custom": "esp32-custom",
+    "esp32-custom-8mb": "esp32-custom-8mb",
 }
 
 
@@ -2736,7 +2751,7 @@ def collect_pio_artifacts(project_dir, target, want_firmware=True, want_filesyst
             collected.append(fw_dest)
             # TASK-1993 (TASK-1955 AC2): log the image against the app0/ota_0 slot; WARN > 95 %, FAIL > 98 %.
             if "bootloader_offset" in tcfg:
-                slot = read_partition_table(project_dir).get("app0", (0, tcfg.get("app_size", 0)))[1]
+                slot = read_partition_table(project_dir, target).get("app0", (0, tcfg.get("app_size", 0)))[1]
                 rc = run_streamed([sys.executable, str(project_dir / "scripts" / "check_app_size.py"),
                                    str(fw_dest), str(slot)])
                 if rc != 0:
@@ -3141,9 +3156,9 @@ Examples:
     )
     parser.add_argument(
         "--target",
-        choices=["esp32", "esp32-classic", "esp32-combo", "esp32-custom", "all"],
+        choices=["esp32", "esp32-classic", "esp32-combo", "esp32-custom", "esp32-custom-8mb", "all"],
         default="esp32-combo",
-        help="Target platform: esp32, esp32-classic, esp32-combo, esp32-custom (experimental), or all (S3 only)"
+        help="Target platform: esp32, esp32-classic, esp32-combo, esp32-custom, esp32-custom-8mb (experimental), or all (S3 only)"
     )
     parser.add_argument(
         "--no-install-cli",
@@ -3436,7 +3451,7 @@ def main():
     # Self-heal missing git submodules (fresh clone / web-container sessions)
     ensure_submodules(project_dir)
 
-    if args.target == "esp32-custom":
+    if args.target != "all" and TARGETS[args.target].get("experimental", False):
         if not use_pio:
             print_error("esp32-custom requires the PlatformIO backend")
             return 1
@@ -3445,7 +3460,7 @@ def main():
 
     # Resolve target list
     if args.target == "all":
-        target_names = [name for name in TARGETS if name != "esp32-custom"]
+        target_names = [name for name, cfg in TARGETS.items() if not cfg.get("experimental", False)]
     else:
         target_names = [args.target]
 

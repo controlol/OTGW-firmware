@@ -592,6 +592,9 @@ class OtaFlashUnitInSafeboot(unittest.TestCase):
         orig_wait = self.mod._wait
         self.mod._wait = lambda fn, what, timeout: orig_wait(fn, what, 2)  # keep the old timeout short
         self.mod._main_up = lambda host: "2.0.0-alpha.542"  # the new app answers after the upload
+        # The routing preflight runs while main firmware is still up. This fixture
+        # models the updater only, so supply that pre-handover device response.
+        self.mod._get_json = lambda *args, **kw: {"device": {"app_ota_available": False}}
         out = io.StringIO()
         with redirect_stdout(out):
             self.mod.flash_app(self.host, "s3cret", app)

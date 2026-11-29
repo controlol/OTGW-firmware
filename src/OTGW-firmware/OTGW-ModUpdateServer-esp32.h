@@ -1,7 +1,7 @@
 /*
 ***************************************************************************
 **  Program  : OTGW-ModUpdateServer-esp32.h
-**  Version  : v2.0.0-beta.505
+**  Version  : v2.0.0-beta.506
 **
 **  ESP32 OTA update server — functional equivalent of the ESP8266
 **  OTGW-ModUpdateServer with Nodoshop hardware watchdog feeding.
@@ -121,11 +121,13 @@ inline const char *firmwareOtaPathFor(bool spareAppSlot, bool safeboot) {
 }
 inline const char *firmwareOtaPath() { return firmwareOtaPathFor(hasSpareAppOtaSlot(), hasSafeboot()); }
 
-// ADR-298 (amends ADR-191): which partition table the unit runs, told by the size of app0 and not by the partition
-// names (the +64K table keeps them). device/info "partition_layout":
+// ADR-298: distinguish the 4MB tables by app0 size. The 8MB A/B table is
+// identified by the addresses and equal sizes of both OTA slots.
+// device/info "partition_layout":
 //   "legacy"    no safeboot app (the table before ADR-191)
 //   "safeboot"  app0 2240K (0x230000), LittleFS 768K
 //   "safeboot2" app0 2304K (0x240000), LittleFS 704K
+//   "ab8m"     equal 2240K OTA slots at 0x100000 and 0x400000
 //   "unknown"   any other app0 size
 // "partition_layout_expected" is the table this firmware is built for (partitions_otgw_esp32.csv); a unit on another
 // one needs the one-time USB migration, and the /update page blocks the one-action update until then.
@@ -137,12 +139,19 @@ inline const char *partitionLayoutFor(bool safeboot, uint32_t app0Size) {
 }
 inline const char *partitionLayout() {
   const esp_partition_t *app0 = esp_partition_find_first(ESP_PARTITION_TYPE_APP, ESP_PARTITION_SUBTYPE_APP_OTA_0, nullptr);
+  const esp_partition_t *app1 = esp_partition_find_first(ESP_PARTITION_TYPE_APP,
+      static_cast<esp_partition_subtype_t>(ESP_PARTITION_SUBTYPE_APP_OTA_0 + 1), nullptr);
+  if (app0 && app1 && app0->address == 0x100000u && app0->size == 0x230000u &&
+      app1->address == 0x400000u && app1->size == app0->size) return "ab8m";
   return partitionLayoutFor(hasSafeboot(), app0 ? static_cast<uint32_t>(app0->size) : 0u);
 }
-// The table this firmware is built for (partitions_otgw_esp32.csv; tests/test_partition_mirrors.py checks it). The same
+// The default table is partitions_otgw_esp32.csv; the 8MB target overrides the
+// layout marker below. The same
 // word is in the app image as "otgw-layout=<word>": the /update page and scripts/ota_flash.py read it from the IMAGE
 // before they send it, so an image for another table is refused while an older running app cannot know about it.
+#ifndef OTGW_PARTITION_LAYOUT
 #define OTGW_PARTITION_LAYOUT "safeboot"
+#endif
 static const char kPartitionLayoutMarker[] __attribute__((used)) = "otgw-layout=" OTGW_PARTITION_LAYOUT;
 // Returns the word behind the marker, so the marker is referenced and survives the linker's section gc.
 inline const char *partitionLayoutExpected() { return kPartitionLayoutMarker + (sizeof("otgw-layout=") - 1); }

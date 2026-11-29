@@ -1015,3 +1015,9 @@
 - `docs/guides/CUSTOM_ESP32.md` ? Build command, provisional GPIOs and hardware verification requirements.
 - `docs/adr/ADR-312-experimental-original-esp32-custom-build.md` ? Proposed isolation of the original-ESP32 experiment from supported S3 releases.
 - `tests/test_build_custom_esp32.py` ? Cross-chip and stale-updater packaging regression checks.
+
+## TASK-3178 8MB A/B build
+
+- `partitions_otgw_esp32_8mb_ab.csv` ? Two 2240 KiB OTA slots plus the existing recovery and filesystem geometry.
+- `docs/adr/ADR-313-experimental-8mb-original-esp32-ab-ota.md` ? Proposed isolated 8MB target and update routing.
+- `tests/test_ota_ab_8mb.py` ? Layout geometry, updater isolation, direct client routing and A/B metadata guards.

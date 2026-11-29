@@ -59,7 +59,8 @@ typedef int esp_err_t;
 enum { ESP_PARTITION_TYPE_APP = 0 };
 enum { ESP_PARTITION_SUBTYPE_APP_FACTORY = 0x00, ESP_PARTITION_SUBTYPE_APP_OTA_0 = 0x10,
        ESP_PARTITION_SUBTYPE_APP_OTA_MAX = 0x20 };
-struct esp_partition_t { int type; int subtype; const char *label; bool hasApp; unsigned size = 0; };
+using esp_partition_subtype_t = int;
+struct esp_partition_t { int type; int subtype; const char *label; bool hasApp; unsigned size = 0; unsigned address = 0; };
 struct esp_app_desc_t { int magic; };
 static std::vector<esp_partition_t> g_table; static int g_running = 0;
 static const esp_partition_t *esp_ota_get_running_partition() { return &g_table[g_running]; }
@@ -112,6 +113,18 @@ int main() {
   runL("layout_odd", {SB, A0odd}, 1);
   runL("layout_legacy", {A0old}, 0);
   runL("layout_empty_factory", {SBE, A0new}, 1);
+  const esp_partition_t AA = {0, ESP_PARTITION_SUBTYPE_APP_OTA_0, "app0", true, 0x230000, 0x100000};
+  const esp_partition_t BB = {0, ESP_PARTITION_SUBTYPE_APP_OTA_0 + 1, "app1", true, 0x230000, 0x400000};
+  run("ab_running_a", {SB, AA, BB}, 1);
+  run("ab_running_b", {SB, AA, BB}, 2);
+  runL("ab_layout_a", {SB, AA, BB}, 1);
+  runL("ab_layout_b", {SB, AA, BB}, 2);
+  g_table = {A0, A1}; g_running = 0;
+  printf("ab_confirm_without_factory defer=%d\n", (int)verifyRollbackLater());
+  g_running = 1;
+  printf("ab_confirm_running_b defer=%d\n", (int)verifyRollbackLater());
+  g_table = {A0}; g_running = 0;
+  printf("single_without_factory defer=%d\n", (int)verifyRollbackLater());
   return 0;
 }
 """
@@ -131,7 +144,10 @@ class FirmwareOtaPath(unittest.TestCase):
             # the macro and the marker array partitionLayoutExpected() reads, taken from the header
             decl = "\n".join(re.findall(r"^(?:#define OTGW_PARTITION_LAYOUT .*|static const char kPartitionLayoutMarker.*)$",
                                          text, re.M)) + "\n"
-            cpp.write_text(PRELUDE + decl + "".join(bodies[n] for n in FUNCS) + MAIN, encoding="utf-8")
+            ino = Path(os.environ.get("OTGW_MAIN_INO", SRC / "OTGW-firmware.ino")).read_text(encoding="utf-8")
+            hook = extract(ino.replace('extern "C" bool verifyRollbackLater',
+                                       'inline bool verifyRollbackLater'), "verifyRollbackLater")
+            cpp.write_text(PRELUDE + decl + "".join(bodies[n] for n in FUNCS) + hook + MAIN, encoding="utf-8")
             exe = compile_cpp(cpp, Path(d) / ("t.exe" if os.name == "nt" else "t"))
             if exe is None:
                 raise unittest.SkipTest("no C++ compiler")
@@ -145,6 +161,17 @@ class FirmwareOtaPath(unittest.TestCase):
 
     def test_safeboot_layout(self):
         self.assertEqual(self.rows.get("safeboot_layout"), {"app": "0", "sb": "1", "path": "safeboot"})
+
+    def test_ab_8mb_from_either_running_slot(self):
+        for name in ("ab_running_a", "ab_running_b"):
+            self.assertEqual(self.rows[name], {"app": "1", "sb": "1", "path": "direct"})
+        for name in ("ab_layout_a", "ab_layout_b"):
+            self.assertEqual(self.rows[name]["layout"], "ab8m")
+
+    def test_ab_startup_confirmation_is_deferred_with_or_without_factory(self):
+        self.assertEqual(self.rows["ab_confirm_without_factory"]["defer"], "1")
+        self.assertEqual(self.rows["ab_confirm_running_b"]["defer"], "1")
+        self.assertEqual(self.rows["single_without_factory"]["defer"], "0")
 
     def test_old_layout(self):
         self.assertEqual(self.rows.get("old_layout"), {"app": "0", "sb": "0", "path": "usb"})
@@ -198,7 +225,7 @@ class FirmwareOtaPath(unittest.TestCase):
         self.assertIn("kPartitionLayoutMarker + (sizeof(\"otgw-layout=\") - 1)", text)
 
     def test_the_first_boot_on_another_table_says_so(self):
-        ino = (SRC / "OTGW-firmware.ino").read_text(encoding="utf-8")
+        ino = Path(os.environ.get("OTGW_MAIN_INO", SRC / "OTGW-firmware.ino")).read_text(encoding="utf-8")
         self.assertRegex(ino, r"strcmp\(partitionLayout\(\), partitionLayoutExpected\(\)\) != 0\)\s*SetupDebugf")
 
     def test_the_update_page_blocks_the_one_action_update_on_a_layout_mismatch(self):
