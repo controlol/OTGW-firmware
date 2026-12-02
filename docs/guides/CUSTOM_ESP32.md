@@ -18,6 +18,13 @@ No separate ESP-IDF installation is needed. The VS Code extension is optional.
 Select the `esp32-custom` environment in PlatformIO when inspecting this port;
 the repository default remains the existing S3 environment.
 
+The custom targets' PlatformIO serial monitor uses COM7 at 115200 baud. Select
+the custom environment, close any running monitor and reopen it after changing
+these settings. Change `monitor_port` in `[env:esp32-custom]` if Windows assigns
+a different port. No firmware rebuild or reflash is needed for monitor settings.
+Normal application debug output goes to telnet; the serial monitor shows the
+ESP32 boot console and the safeboot updater's serial messages.
+
 Artifacts in `build/` use the `esp32-custom` name. The original ESP32 bootloader
 belongs at 0x1000; merged images include padding from address zero. Its separately
 built updater is named `OTGW-safeboot-custom-<version>.bin`. S3 updater images

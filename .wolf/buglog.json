@@ -4026,5 +4026,21 @@
     "related_bugs": [],
     "occurrences": 1,
     "last_seen": "2026-12-02T08:45:00Z"
+  },
+  {
+    "id": "bug-8671",
+    "timestamp": "2026-12-02T09:19:45.218731+00:00",
+    "error_message": "PlatformIO serial monitor used the wrong baud rate and possibly port for custom ESP32 flashed on COM7",
+    "file": "platformio.ini",
+    "root_cause": "Custom environments inherited shared PIC monitor_speed=9600 and automatic port selection",
+    "fix": "Set custom monitor_speed=115200 and monitor_port=COM7; verified resolved values in both custom environments through PlatformIO config JSON. No device connection opened.",
+    "tags": [
+      "TASK-3184",
+      "serial",
+      "platformio"
+    ],
+    "related_bugs": [],
+    "occurrences": 1,
+    "last_seen": "2026-12-02T09:19:45.218731+00:00"
   }
 ]

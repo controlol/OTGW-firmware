@@ -210,3 +210,5 @@
 - [2026-11-29, TASK-3178] esp32-custom-8mb uses layout ab8m: app A 0x100000, app B 0x400000, both 0x230000 bytes; retains safeboot and shared 768 KiB LittleFS. CLI selects direct OTA from app_ota_available. Both single-slot otadata repair helpers must stay gated to one slot to preserve rollback history.
 
 - [2026-12-02, TASK-3183] Custom ESP32 has no I2C hardware: HAS_I2C=0 gates setup, watchdog bus init, OLED probing and OTA watchdog writes. SDA/SCL=-1 alone would fall back to core defaults. User OT map is boiler 18/21 and thermostat 22/23; preserve user edits.
+
+- [2026-12-02, TASK-3184] User flashes custom ESP32 through COM7. Custom PlatformIO monitor defaults to COM7 / 115200 baud; the shared 9600 setting belongs to PIC communication. Normal debug logs are telnet, serial shows boot/recovery output.
