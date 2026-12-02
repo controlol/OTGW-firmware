@@ -87,16 +87,34 @@ still requires USB; OTA uploads accept app images, not factory images.
 | Module | Original ESP32, generic `esp32dev` |
 | Flash | 4 MB, DIO, 40 MHz |
 | PSRAM | Disabled; capacity unknown |
-| Boiler RX / TX | GPIO18 / GPIO21 (current user mapping; hardware validation pending) |
-| Thermostat RX / TX | GPIO22 / GPIO23 (current user mapping; hardware validation pending) |
+| Boiler RX / TX (`PIN_OT_MASTER_IN` / `_OUT`) | GPIO22 / GPIO23, RX with internal pull-up |
+| Thermostat RX / TX (`PIN_OT_SLAVE_IN` / `_OUT`) | GPIO18 / GPIO21, RX with internal pull-down |
 | PIC | Absent |
 | BLE sensors, Ethernet, OLED, LEDs, bypass relay, switched step-up | Disabled |
 | I2C | Disabled (`HAS_I2C=0`); SDA/SCL are unused (`-1`) |
 | BOOT button | GPIO0 |
 
-The remembered GPIO pairs do not establish which pair belongs to which interface
-or its RX/TX order. Check all four against the schematic and change the custom
-block in `src/libraries/Platform/src/boards.h`. GPIO16/17 may be occupied by PSRAM
+OTGW names each OpenTherm line after the role the gateway plays on it: `MASTER`
+means the gateway is master, so `PIN_OT_MASTER_*` is the boiler side. The
+board's original firmware names each line after the device at the far end, so
+its "master" pins are the thermostat side. Copying those names one to one into
+`PIN_OT_MASTER_*` puts the boiler protocol on the thermostat hardware and the
+reverse, and neither side then communicates.
+
+The board's receive stages also need the ESP32's internal pulls, which its
+original firmware enables: pull-up on the boiler RX and pull-down on the
+thermostat RX. `OpenTherm::begin()` sets a plain input, so OTDirect re-applies
+the pulls after each start (`OT_MASTER_IN_PULL` / `OT_SLAVE_IN_PULL` in
+`boards.h`). With both TX lines idle the boiler RX reads LOW, so the boot bus
+probe checks for LOW on this board (`OT_MASTER_IN_IDLE_LEVEL`).
+
+The thermostat RX reads HIGH while the line idles, the opposite of what the
+OpenTherm library assumes for a slave input. The library learns the inverted
+idle level from the first frame, so expect one invalid thermostat frame after
+boot. The library forgets the learned level after 1.25 s without thermostat
+traffic, so a thermostat that pauses longer costs one frame each time.
+
+The pin map has not yet been validated on a live bus. GPIO16/17 may be occupied by PSRAM
 on some modules; confirm the module marking. Also verify interface polarity,
 power supply, electrical levels, boot pins, and any required enable signals.
 The existing optional Dallas/output settings must be reviewed before enabling

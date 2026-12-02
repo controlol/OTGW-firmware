@@ -1287,18 +1287,46 @@ static void enableStepUp() {
 #endif
 }
 
+// Board RX conditioning (boards.h). OTGW32 defaults: the master input idles
+// HIGH and neither input gets an internal pull.
+#ifndef OT_MASTER_IN_IDLE_LEVEL
+#define OT_MASTER_IN_IDLE_LEVEL HIGH
+#endif
+
+// Start an OT interface, then apply the board's internal pull to its input.
+// OpenTherm::begin() sets a plain INPUT, which clears the pulls, so the pull
+// goes on after it. gpio_set_pull_mode() only touches the pull bits: the
+// interrupt that begin() attached is kept.
+static void otdBeginMaster() {
+  otMaster.begin(masterISR);
+#ifdef OT_MASTER_IN_PULL
+  gpio_set_pull_mode(static_cast<gpio_num_t>(PIN_OT_MASTER_IN), OT_MASTER_IN_PULL);
+#endif
+}
+
+static void otdBeginSlave() {
+  otSlave.begin(slaveISR, handleSlaveRequest);
+#ifdef OT_SLAVE_IN_PULL
+  gpio_set_pull_mode(static_cast<gpio_num_t>(PIN_OT_SLAVE_IN), OT_SLAVE_IN_PULL);
+#endif
+}
+
 // ---------------------------------------------------------------------------
-// probeOTBus — check if OT master input shows idle (HIGH) state
+// probeOTBus — check if OT master input shows the board's idle level
 // ---------------------------------------------------------------------------
 static bool probeOTBus() {
   pinMode(PIN_OT_MASTER_IN, INPUT);
-  // Manchester idle = line HIGH. Sample a few times to confirm stable.
-  int highCount = 0;
+#ifdef OT_MASTER_IN_PULL
+  gpio_set_pull_mode(static_cast<gpio_num_t>(PIN_OT_MASTER_IN), OT_MASTER_IN_PULL);
+  delayMicroseconds(100);  // let the pull settle before sampling
+#endif
+  // Sample a few times to confirm a stable idle level.
+  int idleCount = 0;
   for (int i = 0; i < 10; i++) {
-    if (digitalRead(PIN_OT_MASTER_IN) == HIGH) highCount++;
+    if (digitalRead(PIN_OT_MASTER_IN) == OT_MASTER_IN_IDLE_LEVEL) idleCount++;
     delayMicroseconds(100);
   }
-  return (highCount >= 7);  // ≥70% HIGH = likely idle OT bus
+  return (idleCount >= 7);  // ≥70% at idle level = likely idle OT bus
 }
 
 // ---------------------------------------------------------------------------
@@ -1431,7 +1459,7 @@ void initOTDirect() {
   }
 
   // 4. Start OpenTherm master (talks to boiler)
-  otMaster.begin(masterISR);
+  otdBeginMaster();
   OTDDebugTln(F("OT-direct: Master interface started"));
 
   // 5. Start OpenTherm slave (listens to thermostat)
@@ -1442,7 +1470,7 @@ void initOTDirect() {
     OTDDebugTln(F("OT-direct: Slave interface DISABLED (master mode, bEnableSlave=false)"));
   }
   if (startSlave) {
-    otSlave.begin(slaveISR, handleSlaveRequest);
+    otdBeginSlave();
     OTDDebugTln(F("OT-direct: Slave interface started"));
   }
 
@@ -3487,7 +3515,7 @@ static void applyOTDirectMode(OTDirectMode newMode) {
       digitalWrite(PIN_BYPASS_RELAY, LOW);
 #endif
       // Ensure slave interface is running (may have been stopped in master mode)
-      otSlave.begin(slaveISR, handleSlaveRequest);
+      otdBeginSlave();
       OTDDebugTln(F("OTD: mode -> gateway (OT-direct active, overrides enabled)"));
       sendWebSocketJSON("{\"type\":\"status\",\"msg\":\"OTDirect: mode gateway\"}");
       break;
@@ -3497,7 +3525,7 @@ static void applyOTDirectMode(OTDirectMode newMode) {
       digitalWrite(PIN_BYPASS_RELAY, LOW);
 #endif
       // Ensure slave interface is running (may have been stopped in master mode)
-      otSlave.begin(slaveISR, handleSlaveRequest);
+      otdBeginSlave();
       OTDDebugTln(F("OTD: mode -> monitor (transparent pass-through)"));
       sendWebSocketJSON("{\"type\":\"status\",\"msg\":\"OTDirect: mode monitor\"}");
       break;
@@ -3508,7 +3536,7 @@ static void applyOTDirectMode(OTDirectMode newMode) {
 #endif
       // Start or stop slave interface based on bEnableSlave setting
       if (settings.otd.bEnableSlave) {
-        otSlave.begin(slaveISR, handleSlaveRequest);
+        otdBeginSlave();
         OTDDebugTln(F("OTD: mode -> master (slave enabled for thermostat)"));
       } else {
         otSlave.end();
@@ -4563,8 +4591,8 @@ bool handleOTDirectCommand(const char* buf, int len, bool satOwn) {
       otMaster.end();
       otSlave.end();
       delay(100);
-      otMaster.begin(masterISR);
-      otSlave.begin(slaveISR, handleSlaveRequest);
+      otdBeginMaster();
+      otdBeginSlave();
       OTDDebugTln(F("OTD: OT interfaces restarted"));
       // TASK-1804 B4: after its reset the PIC greets with its banner (GreetingStr "OpenTherm Gateway ", version,
       // gateway.asm 6.6 :5435, printed at boot :1322). The same line, in the PR=A form, goes to the port 25238 bridge

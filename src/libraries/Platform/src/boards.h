@@ -314,20 +314,37 @@ typedef uint16_t SAT_RING_IDX_T;
 #endif
 
 // Experimental original ESP32: reuse the OTDirect capabilities and buffers,
-// replacing the S3 pin map. All OT pins below are UNVERIFIED (TASK-3177).
+// replacing the S3 pin map (TASK-3177). The OT pins follow the board's
+// original firmware (not yet validated on a live bus).
 #if defined(BOARD_CUSTOM_ESP32)
   #undef BOARD_NAME
   #define BOARD_NAME "Custom ESP32 OTDirect (experimental)"
   #undef HW_TYPE_NAME
   #define HW_TYPE_NAME "esp32-custom"
+  // OTGW names each OT line after the role the gateway plays on it: MASTER =
+  // the gateway is master, so the boiler side. The board's original firmware
+  // names each line after the device at the far end, so its "master" pins are
+  // the thermostat side. Do not copy those names across one to one:
+  //   OTGW macro          GPIO  side
+  //   PIN_OT_MASTER_IN    22    boiler RX
+  //   PIN_OT_MASTER_OUT   23    boiler TX
+  //   PIN_OT_SLAVE_IN     18    thermostat RX
+  //   PIN_OT_SLAVE_OUT    21    thermostat TX
   #undef PIN_OT_MASTER_IN
   #undef PIN_OT_MASTER_OUT
   #undef PIN_OT_SLAVE_IN
   #undef PIN_OT_SLAVE_OUT
-  #define PIN_OT_MASTER_IN 18
-  #define PIN_OT_MASTER_OUT 21
-  #define PIN_OT_SLAVE_IN 22
-  #define PIN_OT_SLAVE_OUT 23
+  #define PIN_OT_MASTER_IN 22
+  #define PIN_OT_MASTER_OUT 23
+  #define PIN_OT_SLAVE_IN 18
+  #define PIN_OT_SLAVE_OUT 21
+  // The board's RX stages need the ESP32's internal pulls, which its original
+  // firmware enables. OpenTherm::begin() sets a plain INPUT, so OTDirect
+  // re-applies these after every begin().
+  #define OT_MASTER_IN_PULL GPIO_PULLUP_ONLY
+  #define OT_SLAVE_IN_PULL  GPIO_PULLDOWN_ONLY
+  // With both TX lines idle the boiler RX reads LOW on this board.
+  #define OT_MASTER_IN_IDLE_LEVEL LOW
   #undef HAS_ETH_CAPABLE
   #define HAS_ETH_CAPABLE 0
   #undef HAS_OLED_CAPABLE
