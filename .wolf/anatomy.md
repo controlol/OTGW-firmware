@@ -1021,3 +1021,7 @@
 - `partitions_otgw_esp32_8mb_ab.csv` ? Two 2240 KiB OTA slots plus the existing recovery and filesystem geometry.
 - `docs/adr/ADR-313-experimental-8mb-original-esp32-ab-ota.md` ? Proposed isolated 8MB target and update routing.
 - `tests/test_ota_ab_8mb.py` ? Layout geometry, updater isolation, direct client routing and A/B metadata guards.
+
+## TASK-3183 custom board without I2C
+
+- `tests/test_custom_no_i2c.py` - Compiles real startup, primary-watchdog, OLED probe and OTA I2C paths against recording stubs; proves custom has zero Wire calls and standard OTGW32 stays unchanged.

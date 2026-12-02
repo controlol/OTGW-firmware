@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : OTGW-Core.ino
-**  Version  : v2.0.0-beta.506
+**  Version  : v2.0.0-beta.507
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **  Borrowed from OpenTherm library from: 
@@ -1767,7 +1767,9 @@ static bool s_twdtReady = false;
 void initWatchDog(char* reasonBuf, size_t reasonSize) {
   if (reasonSize > 0) reasonBuf[0] = '\0';
   OTDebugTln(F("Setup ESP32 Task Watchdog"));
+#if HAS_I2C
   Wire.begin(PIN_I2C_SDA, PIN_I2C_SCL);  // I2C bus for OLED/sensors
+#endif
   const esp_task_wdt_config_t twdtConfig = {
     .timeout_ms = 30000,
     .idle_core_mask = 0,

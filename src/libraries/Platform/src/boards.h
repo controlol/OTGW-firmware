@@ -324,14 +324,15 @@ typedef uint16_t SAT_RING_IDX_T;
   #undef PIN_OT_MASTER_OUT
   #undef PIN_OT_SLAVE_IN
   #undef PIN_OT_SLAVE_OUT
-  #define PIN_OT_MASTER_IN 32
-  #define PIN_OT_MASTER_OUT 33
-  #define PIN_OT_SLAVE_IN 16
-  #define PIN_OT_SLAVE_OUT 17
+  #define PIN_OT_MASTER_IN 18
+  #define PIN_OT_MASTER_OUT 21
+  #define PIN_OT_SLAVE_IN 22
+  #define PIN_OT_SLAVE_OUT 23
   #undef HAS_ETH_CAPABLE
   #define HAS_ETH_CAPABLE 0
   #undef HAS_OLED_CAPABLE
   #define HAS_OLED_CAPABLE 0
+  #define HAS_I2C 0
   #undef HAS_LEDC_LED
   #define HAS_LEDC_LED 0
   #undef HAS_SAT_BLE
@@ -356,9 +357,9 @@ typedef uint16_t SAT_RING_IDX_T;
   #undef PIN_LED_GREEN
   #define PIN_LED_GREEN -1
   #undef PIN_I2C_SDA
-  #define PIN_I2C_SDA 21
+  #define PIN_I2C_SDA -1
   #undef PIN_I2C_SCL
-  #define PIN_I2C_SCL 22
+  #define PIN_I2C_SCL -1
   #undef PIN_STEPUP_ENABLE
   #define PIN_STEPUP_ENABLE -1
   #undef PIN_BYPASS_RELAY
@@ -379,6 +380,10 @@ typedef uint16_t SAT_RING_IDX_T;
 
 #ifndef HAS_OT_STEPUP
 #define HAS_OT_STEPUP 1
+#endif
+
+#ifndef HAS_I2C
+#define HAS_I2C 1
 #endif
 
 // HAS_RUNTIME_HW_DETECT: 1 only on the combo board class (ADR-127); every

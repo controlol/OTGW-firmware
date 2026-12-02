@@ -1,7 +1,7 @@
 /*
 ***************************************************************************
 **  Program  : OTGW-ModUpdateServer-esp32.h
-**  Version  : v2.0.0-beta.506
+**  Version  : v2.0.0-beta.507
 **
 **  ESP32 OTA update server — functional equivalent of the ESP8266
 **  OTGW-ModUpdateServer with Nodoshop hardware watchdog feeding.
@@ -775,9 +775,11 @@ private:
     // while this async chunk write runs, so the TWDT needs no reset here. Short
     // Wire transaction, safe on the AsyncTCP task; a NACKed no-op on an OTGW32
     // where the 0x26 pins float.
+#if HAS_I2C
     Wire.beginTransmission(0x26);
     Wire.write(0xA5);
     Wire.endTransmission();
+#endif
 
     size_t written = Update.write(data, len);
     if (written != len) {

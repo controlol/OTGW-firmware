@@ -1,7 +1,7 @@
 /*
 ***************************************************************************
 **  Program  : OLED.ino
-**  Version  : v2.0.0-beta.506
+**  Version  : v2.0.0-beta.507
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **
@@ -149,8 +149,12 @@ static void oledClearRow(uint8_t row) {
 // probeOLED - check if SSD1306 responds on I2C
 // ---------------------------------------------------------------------------
 static bool probeOLED() {
+#if HAS_I2C && HAS_OLED_CAPABLE
   Wire.beginTransmission(OLED_ADDR);
   return (Wire.endTransmission() == 0);
+#else
+  return false;
+#endif
 }
 
 // ---------------------------------------------------------------------------

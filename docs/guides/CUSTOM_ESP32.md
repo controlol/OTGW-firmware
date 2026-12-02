@@ -80,11 +80,11 @@ still requires USB; OTA uploads accept app images, not factory images.
 | Module | Original ESP32, generic `esp32dev` |
 | Flash | 4 MB, DIO, 40 MHz |
 | PSRAM | Disabled; capacity unknown |
-| Boiler RX / TX | GPIO32 / GPIO33, **unverified** |
-| Thermostat RX / TX | GPIO16 / GPIO17, **unverified** |
+| Boiler RX / TX | GPIO18 / GPIO21 (current user mapping; hardware validation pending) |
+| Thermostat RX / TX | GPIO22 / GPIO23 (current user mapping; hardware validation pending) |
 | PIC | Absent |
 | BLE sensors, Ethernet, OLED, LEDs, bypass relay, switched step-up | Disabled |
-| I2C | GPIO21 / GPIO22; no device assumed |
+| I2C | Disabled (`HAS_I2C=0`); SDA/SCL are unused (`-1`) |
 | BOOT button | GPIO0 |
 
 The remembered GPIO pairs do not establish which pair belongs to which interface
@@ -95,6 +95,11 @@ power supply, electrical levels, boot pins, and any required enable signals.
 The existing optional Dallas/output settings must be reviewed before enabling
 them on this custom board. Do not connect the boiler or thermostat for a first
 boot with the provisional mapping.
+
+I2C startup, OLED probing and the I2C watchdog write during OTA are disabled on
+both custom targets. GPIO21/22 can therefore be used by the OpenTherm interfaces.
+Setting SDA/SCL to `-1` alone is not sufficient: the ESP32 core can substitute
+default I2C pins, so the capability flag also prevents the bus calls entirely.
 
 The target retains the existing OTDirect gateway behavior. Confirm gateway mode
 in settings when testing both interfaces; no hardware timing or forwarding result

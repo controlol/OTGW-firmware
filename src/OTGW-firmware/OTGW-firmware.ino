@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : OTGW-firmware.ino
-**  Version  : v2.0.0-beta.506
+**  Version  : v2.0.0-beta.507
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **
@@ -309,7 +309,9 @@ void setup() {
   // resolves to the CLASSIC (or Pro, per the probe above) pins — exactly where a
   // real 0x26 lives; on an OTGW32 those pins float and the disarm is a NACKed
   // no-op. Fixed boards: PIN_I2C_SDA/SCL.
+#if HAS_I2C
   Wire.begin(activeI2cSda(), activeI2cScl());
+#endif
   WatchDogEnabled(0); // turn off watchdog
   readExtWatchdogResetFlag();   // TASK-1904: before the first feed clears it, and before the reboot log
 

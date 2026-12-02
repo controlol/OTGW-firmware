@@ -208,3 +208,5 @@
 - [2026-11-29, TASK-3177] esp32-custom is an opt-in original ESP32 OTDirect experiment, excluded from all/default S3 builds. BLE excluded; existing SAT history capacities reduced for static DRAM. Its bootloader is at 0x1000, merged image at 0x0, and updater image is chip-specific. Generated artifact renames use Path.replace for Windows repeat builds.
 
 - [2026-11-29, TASK-3178] esp32-custom-8mb uses layout ab8m: app A 0x100000, app B 0x400000, both 0x230000 bytes; retains safeboot and shared 768 KiB LittleFS. CLI selects direct OTA from app_ota_available. Both single-slot otadata repair helpers must stay gated to one slot to preserve rollback history.
+
+- [2026-12-02, TASK-3183] Custom ESP32 has no I2C hardware: HAS_I2C=0 gates setup, watchdog bus init, OLED probing and OTA watchdog writes. SDA/SCL=-1 alone would fall back to core defaults. User OT map is boiler 18/21 and thermostat 22/23; preserve user edits.

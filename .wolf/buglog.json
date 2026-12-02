@@ -4010,5 +4010,21 @@
     "related_bugs": [],
     "occurrences": 1,
     "last_seen": "2026-11-29T19:20:00Z"
+  },
+  {
+    "id": "bug-8670",
+    "timestamp": "2026-12-02T08:45:00Z",
+    "error_message": "Custom OpenTherm GPIO21/22 overlapped I2C startup defaults; disabled OLED capability still probed the bus and OTA wrote external-watchdog I2C traffic",
+    "file": "boards.h; OTGW-firmware.ino; OTGW-Core.ino; OLED.ino; OTGW-ModUpdateServer-esp32.h",
+    "root_cause": "Peripheral pin assignments and OLED capability did not suppress all actual I2C calls",
+    "fix": "User confirmed no I2C. Set HAS_I2C=0 and SDA/SCL=-1 for custom targets, guard startup/watchdog/OTA bus calls and OLED probe, retain internal watchdog. Native regression: 7 Wire calls before, 0 after. Host harness normalizes designated initializer syntax for C++17. Full 8MB build passed.",
+    "tags": [
+      "TASK-3183",
+      "gpio",
+      "i2c"
+    ],
+    "related_bugs": [],
+    "occurrences": 1,
+    "last_seen": "2026-12-02T08:45:00Z"
   }
 ]
