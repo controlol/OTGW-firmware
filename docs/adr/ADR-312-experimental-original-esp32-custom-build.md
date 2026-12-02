@@ -15,7 +15,7 @@ superseded_by: null
 
 ## Status
 
-Proposed. Guideline-level under ADR-080. TASK-3177 is a user-requested local
+Proposed. Guideline-level under ADR-080. TASK-3185 is a user-requested local
 experiment; it does not add a supported public release platform to ADR-128.
 
 ## Context

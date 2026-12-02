@@ -15,7 +15,7 @@ superseded_by: null
 
 ## Status
 
-Proposed. Guideline-level under ADR-080. TASK-3178 implements the user's
+Proposed. Guideline-level under ADR-080. TASK-3186 implements the user's
 requested local experiment; public supported platforms remain unchanged.
 
 ## Context

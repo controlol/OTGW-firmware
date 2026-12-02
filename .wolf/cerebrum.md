@@ -203,12 +203,15 @@
 - 2026-10-24: Arduino .ino auto-prototypes break functions whose signature uses a struct defined later in the same file; use plain types in signatures (TASK-1337).
 - 2026-10-24: git log --format=%h can give 9 chars; build artifact names use 7 (git rev-parse --short=7 HEAD).
 
-- [2026-11-29, TASK-3177] The Windows embedded Python fallback can fail pip isolated builds and idf_tools sibling imports. A repository-local .build-venv made with the existing PlatformIO Python 3.11 avoids these import failures; retain the build.bat wrapper.
+- [2026-11-29, TASK-3185] The Windows embedded Python fallback can fail pip isolated builds and idf_tools sibling imports. A repository-local .build-venv made with the existing PlatformIO Python 3.11 avoids these import failures; retain the build.bat wrapper.
 
-- [2026-11-29, TASK-3177] esp32-custom is an opt-in original ESP32 OTDirect experiment, excluded from all/default S3 builds. BLE excluded; existing SAT history capacities reduced for static DRAM. Its bootloader is at 0x1000, merged image at 0x0, and updater image is chip-specific. Generated artifact renames use Path.replace for Windows repeat builds.
+- [2026-11-29, TASK-3185] esp32-custom is an opt-in original ESP32 OTDirect experiment, excluded from all/default S3 builds. BLE excluded; existing SAT history capacities reduced for static DRAM. Its bootloader is at 0x1000, merged image at 0x0, and updater image is chip-specific. Generated artifact renames use Path.replace for Windows repeat builds.
 
-- [2026-11-29, TASK-3178] esp32-custom-8mb uses layout ab8m: app A 0x100000, app B 0x400000, both 0x230000 bytes; retains safeboot and shared 768 KiB LittleFS. CLI selects direct OTA from app_ota_available. Both single-slot otadata repair helpers must stay gated to one slot to preserve rollback history.
+- [2026-11-29, TASK-3186] esp32-custom-8mb uses layout ab8m: app A 0x100000, app B 0x400000, both 0x230000 bytes; retains safeboot and shared 768 KiB LittleFS. CLI selects direct OTA from app_ota_available. Both single-slot otadata repair helpers must stay gated to one slot to preserve rollback history.
 
 - [2026-12-02, TASK-3183] Custom ESP32 has no I2C hardware: HAS_I2C=0 gates setup, watchdog bus init, OLED probing and OTA watchdog writes. SDA/SCL=-1 alone would fall back to core defaults. User OT map is boiler 18/21 and thermostat 22/23; preserve user edits.
 
 - [2026-12-02, TASK-3184] User flashes custom ESP32 through COM7. Custom PlatformIO monitor defaults to COM7 / 115200 baud; the shared 9600 setting belongs to PIC communication. Normal debug logs are telnet, serial shows boot/recovery output.
+- [2026-12-02] Changed origin is controlol/OTGW-firmware. Pushing feature/support-esp32 is blocked by pre-push task-ID collisions (3177/3178) with origin/dev; do not silently bypass the hook.
+
+- [2026-12-02] User requested first available task IDs to resolve push collisions: custom ESP32 TASK-3185 (formerly 3177), 8MB A/B TASK-3186 (formerly 3178). No compilation requested.

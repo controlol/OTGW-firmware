@@ -1,6 +1,6 @@
 # Experimental original ESP32 OTDirect build
 
-TASK-3177 prepares a custom board with both a thermostat-facing OpenTherm
+TASK-3185 prepares a custom board with both a thermostat-facing OpenTherm
 slave and a boiler-facing OpenTherm master. This is an experimental local port;
 the supported S3 release targets and default build are unchanged.
 
@@ -33,7 +33,7 @@ is disabled because those tools assume an S3. No flashing is part of preparation
 
 ## 8 MB variant with A/B firmware OTA
 
-TASK-3178 adds a separate target for a confirmed 8 MB module:
+TASK-3186 adds a separate target for a confirmed 8 MB module:
 
 ```powershell
 .\build.bat --target esp32-custom-8mb --no-zip --no-archive
@@ -121,3 +121,8 @@ The original ESP32 static-DRAM limit also requires smaller existing SAT buffers:
 128 cycle-window records, 512 intraday heating-curve samples, 64 flow samples,
 and 64 tail samples. SAT's algorithms are unchanged, but the history may retain
 fewer samples than an S3 and needs validation if you intend to enable SAT.
+
+Task IDs were renumbered to avoid collisions with upstream: the custom ESP32
+build is TASK-3185 (formerly TASK-3177), and the 8 MB A/B configuration is
+TASK-3186 (formerly TASK-3178). Historical commits and source comments retain
+the original IDs.
