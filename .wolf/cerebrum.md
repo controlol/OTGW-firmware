@@ -212,6 +212,3 @@
 - [2026-12-02, TASK-3183] Custom ESP32 has no I2C hardware: HAS_I2C=0 gates setup, watchdog bus init, OLED probing and OTA watchdog writes. SDA/SCL=-1 alone would fall back to core defaults. User OT map is boiler 18/21 and thermostat 22/23; preserve user edits.
 
 - [2026-12-02, TASK-3184] User flashes custom ESP32 through COM7. Custom PlatformIO monitor defaults to COM7 / 115200 baud; the shared 9600 setting belongs to PIC communication. Normal debug logs are telnet, serial shows boot/recovery output.
-- [2026-12-02] Changed origin is controlol/OTGW-firmware. Pushing feature/support-esp32 is blocked by pre-push task-ID collisions (3177/3178) with origin/dev; do not silently bypass the hook.
-
-- [2026-12-02] User requested first available task IDs to resolve push collisions: custom ESP32 TASK-3185 (formerly 3177), 8MB A/B TASK-3186 (formerly 3178). No compilation requested.
